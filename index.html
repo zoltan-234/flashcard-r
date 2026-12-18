@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anatómia gyakorló</title>
+<meta name="theme-color" content="#d9577a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anatómia">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">✿</span> Anatómia gyakorló</div>
+  <nav>
+    <button data-view="practice" class="active">Gyakorlás</button>
+    <button data-view="browse">Kártyák</button>
+    <button data-view="notes">Összefoglalók</button>
+    <button data-view="edit">Szerkesztés</button>
+  </nav>
+</header>
+
+<main>
+  <!-- GYAKORLÁS -->
+  <section id="practice" class="view active">
+    <div class="setup panel" id="setup">
+      <h2>Mit gyakorolsz?</h2>
+      <div class="seg" id="scopeSeg">
+        <button data-scope="all" class="on">Vegyes (minden)</button>
+        <button data-scope="topic">Témakör</button>
+        <button data-scope="tetel">Tétel</button>
+        <button data-scope="set">Mentett készlet</button>
+      </div>
+      <select id="scopeValue" hidden></select>
+
+      <div class="row">
+        <label>Kártyatípus
+          <select id="typeFilter">
+            <option value="all">mind</option>
+            <option value="term">fogalom</option>
+            <option value="image">kép (számozott ábra)</option>
+          </select>
+        </label>
+        <label>Értékelés szerint
+          <select id="rateFilter">
+            <option value="all">mind</option>
+            <option value="weak">csak „nem megy” + „nagyon nem megy”</option>
+            <option value="verybad">csak „nagyon nem megy”</option>
+            <option value="unrated">még nem értékelt</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="shuffle" checked> keverés</label>
+      </div>
+      <div class="row between">
+        <span class="muted" id="setupCount"></span>
+        <button class="primary" id="startBtn">Indítás →</button>
+      </div>
+    </div>
+
+    <div class="session" id="session" hidden>
+      <div class="session-top">
+        <button class="ghost" id="stopBtn">← Vissza</button>
+        <div class="progress"><div id="progBar"></div></div>
+        <span id="progText" class="muted"></span>
+        <button class="ghost small-btn" id="liveEditBtn" title="A kártya szerkesztése (E)">✎ Szerkesztés</button>
+        <button class="ghost small-btn" id="liveHideBtn" title="A kártya elrejtése: többé nem jelenik meg a gyakorlásban">Elrejtés</button>
+      </div>
+
+      <div class="card-stage">
+        <div class="flashcard" id="flashcard" tabindex="0">
+          <div class="face front" id="cardFront"></div>
+          <div class="face back" id="cardBack"></div>
+        </div>
+        <div class="swipe-label" id="swipeLabel"></div>
+      </div>
+      <p class="hint hint-key">Kattints a kártyára vagy nyomd meg a <kbd>Szóköz</kbd>-t a megfordításhoz · értékelés: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> · <kbd>←</kbd> <kbd>→</kbd> lapozás</p>
+      <p class="hint hint-touch">Koppints a kártyára a megfordításhoz · megfordítva húzd <b>jobbra</b>: megy · <b>balra</b>: nem megy · <b>felfelé</b>: nagyon nem megy</p>
+      <div class="rate">
+        <button class="r-ok" data-rate="ok">Megy <kbd>1</kbd></button>
+        <button class="r-bad" data-rate="bad">Nem megy <kbd>2</kbd></button>
+        <button class="r-verybad" data-rate="verybad">Nagyon nem megy <kbd>3</kbd></button>
+      </div>
+    </div>
+
+    <div class="panel done" id="done" hidden>
+      <h2>Kész a kör! 🌸</h2>
+      <div class="stats" id="doneStats"></div>
+      <div class="row">
+        <button class="primary" id="againWeak">Gyengék újra</button>
+        <button id="againAll">Ugyanez újra</button>
+        <button class="ghost" id="backSetup">Új beállítás</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BÖNGÉSZÉS -->
+  <section id="browse" class="view">
+    <div class="panel">
+      <div class="row wrap">
+        <input type="search" id="bSearch" placeholder="Keresés…">
+        <select id="bTopic"></select>
+        <select id="bTetel"></select>
+        <select id="bType">
+          <option value="all">minden típus</option><option value="term">fogalom</option><option value="image">kép</option>
+        </select>
+        <select id="bRate">
+          <option value="all">minden értékelés</option><option value="ok">megy</option><option value="bad">nem megy</option>
+          <option value="verybad">nagyon nem megy</option><option value="unrated">nem értékelt</option>
+        </select>
+        <select id="bState">
+          <option value="active">aktív kártyák</option><option value="inactive">inaktivált (elrejtett) kártyák</option><option value="all">aktív + inaktivált</option>
+        </select>
+        <label class="check"><input type="checkbox" id="bShowBack" checked> válaszok</label>
+      </div>
+      <div class="row between wrap">
+        <span class="muted" id="bCount"></span>
+        <div class="row">
+          <button class="ghost" id="bSelAll">Összes kijelölése</button>
+          <button class="ghost" id="bSelNone">Kijelölés törlése</button>
+          <button id="bDeact" disabled>Kijelöltek elrejtése</button>
+          <button id="bReact" disabled>Kijelöltek visszaállítása</button>
+          <button id="bSaveSet">Kijelöltek mentése készletként</button>
+          <button class="primary" id="bPractice">Gyakorlás ezekkel</button>
+        </div>
+      </div>
+      <p class="muted small" style="margin:10px 0 0">Koppints egy kártyára a kijelöléshez (többet is kijelölhetsz). Az elrejtett kártyák sehol nem jelennek meg, csak ha a szűrőben az „inaktivált” lehetőséget választod.</p>
+      <div class="sets" id="setsList"></div>
+    </div>
+    <div class="grid" id="bGrid"></div>
+  </section>
+
+  <!-- ÖSSZEFOGLALÓK -->
+  <section id="notes" class="view">
+    <div class="notes-layout">
+      <aside class="panel" id="notesNav"></aside>
+      <article class="panel note" id="noteBody"></article>
+    </div>
+  </section>
+
+  <!-- SZERKESZTÉS -->
+  <section id="edit" class="view">
+    <div class="edit-layout">
+      <form class="panel" id="editForm">
+        <h2 id="editTitle">Új kártya</h2>
+        <div class="row wrap">
+          <label>Tétel
+            <select id="eTetel"></select>
+          </label>
+          <label>Típus
+            <select id="eType"><option value="term">fogalom</option><option value="image">kép</option></select>
+          </label>
+        </div>
+        <div id="eImgBox" hidden>
+          <div class="row wrap">
+            <label>Ábra
+              <select id="eImg"></select>
+            </label>
+            <label>Szám az ábrán
+              <input id="eNum" size="4">
+            </label>
+            <label class="file">…vagy saját kép feltöltése
+              <input type="file" id="eUpload" accept="image/*">
+            </label>
+          </div>
+          <img id="ePreview" class="preview" alt="">
+        </div>
+        <label>Előlap <span class="muted" id="eFrontHint"></span>
+          <input id="eFront" placeholder="pl. Dura-sinusok">
+        </label>
+        <label>Hátlap (soronként egy pont)
+          <textarea id="eBack" rows="7" placeholder="sinus sagittalis superior&#10;sinus rectus&#10;…"></textarea>
+        </label>
+        <div class="row between">
+          <div class="row">
+            <button type="button" class="ghost danger" id="eDelete" hidden>Törlés</button>
+            <button type="button" class="ghost" id="eToggle" hidden>Elrejtés (inaktiválás)</button>
+            <button type="button" class="ghost" id="eReset" hidden>Eredeti visszaállítása</button>
+          </div>
+          <div class="row">
+            <button type="button" class="ghost" id="eNew">Új kártya</button>
+            <button type="submit" class="primary">Mentés</button>
+          </div>
+        </div>
+        <p class="inactive-note" id="eInactiveNote" hidden>Ez a kártya inaktív (elrejtett): a gyakorlásban nem jelenik meg.</p>
+        <p class="muted small" id="eMsg"></p>
+      </form>
+
+      <div class="panel">
+        <h2>Kártyák</h2>
+        <div class="efilters">
+          <input type="search" id="eSearch" placeholder="Keresés…">
+          <select id="eTopicF"></select>
+          <select id="eTetelF"></select>
+          <select id="eStateF">
+            <option value="all">aktív + inaktivált</option><option value="active">csak aktív</option><option value="inactive">csak inaktivált</option>
+          </select>
+        </div>
+        <p class="muted small" id="eCount" style="margin:4px 0 6px"></p>
+        <ul class="elist" id="eList"></ul>
+        <hr>
+        <h3>Biztonsági mentés</h3>
+        <p class="muted small">Az értékelések, szerkesztések és készletek ebben a böngészőben tárolódnak. Ha másik gépen/böngészőben is kellenek, exportáld.</p>
+        <div class="row wrap">
+          <button type="button" id="exportBtn">Exportálás (.json)</button>
+          <label class="btn">Importálás<input type="file" id="importFile" accept=".json" hidden></label>
+          <button type="button" class="ghost danger" id="resetRatings">Értékelések nullázása</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox" hidden><img alt=""></div>
+
+<div class="modal" id="liveEdit" hidden>
+  <form class="panel" id="liveForm">
+    <h3>Kártya szerkesztése <span class="muted small" id="lTetel"></span></h3>
+    <label id="lNumBox">Szám az ábrán <input id="lNum" size="4"></label>
+    <label>Előlap <input id="lFront"></label>
+    <label>Hátlap (soronként egy pont)
+      <textarea id="lBack" rows="9"></textarea>
+    </label>
+    <div class="row between">
+      <button type="button" class="ghost" id="lCancel">Mégse</button>
+      <button type="submit" class="primary">Mentés</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data/core.js"></script>
+<script src="data/I.js"></script>
+<script src="data/II.js"></script>
+<script src="data/III.js"></script>
+<script src="data/IV.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
